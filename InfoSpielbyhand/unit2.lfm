@@ -1,11 +1,11 @@
 object Form2: TForm2
-  Left = 475
+  Left = 1057
   Height = 672
-  Top = 296
+  Top = 537
   Width = 898
   Caption = 'Form2'
-  ClientHeight = 0
-  ClientWidth = 0
+  ClientHeight = 672
+  ClientWidth = 898
   Color = clBackground
   DesignTimePPI = 120
   LCLVersion = '4.8.0.0'

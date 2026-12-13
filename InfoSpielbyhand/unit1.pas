@@ -30,6 +30,7 @@ type
     Timer1: TTimer;
     Timer2: TTimer;
     procedure Button1Click(Sender: TObject);
+    procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Timer1Timer(Sender: TObject);
@@ -37,11 +38,14 @@ type
     Spur: Integer;
     Coins: Integer;
     Speed: Integer;
+    procedure ResetRound;
     procedure ShowMainMenu;
     procedure PlaceInLane(AShape: TShape; ALane: Integer);
     procedure ResetRock(ARock, AOtherRock: TShape);
-    procedure MoveRock(ARock, AOtherRock: TShape);
+    procedure SpawnObject(AShape: TShape; ATop, ALane: Integer);
+    procedure UpdateCoin(ACoin: TShape);
     function HitsPlayer(AShape: TShape): Boolean;
+    function PassContinueQuiz: Boolean;
     procedure ShowGameOver(ARock, AOtherRock: TShape);
 
   public
@@ -56,6 +60,56 @@ implementation
 uses Unit2;
 
 {$R *.lfm}
+
+{ ===========================================================================
+  QUIZ: FRAGENBANK - HIER DIE FRAGEN UND ANTWORTEN BEARBEITEN
+  Correct: 0 = erste, 1 = zweite, 2 = dritte Antwort.
+  =========================================================================== }
+type
+  TQuestion = record
+    Prompt, Hint: string;
+    Answers: array[0..2] of string;
+    Correct: 0..2;
+  end;
+
+const
+  Questions: array[0..29] of TQuestion = (
+    { Caesar -3 }
+    (Prompt: 'KHOOR';  Hint: 'CAESAR -3'; Answers: ('HELLO',  'KELLO',  'IFMMP');  Correct: 0),
+    (Prompt: 'ZRUOG';  Hint: 'CAESAR -3'; Answers: ('ZORLD',  'WORLD',  'VORLD');  Correct: 1),
+    (Prompt: 'FRGH';   Hint: 'CAESAR -3'; Answers: ('CORE',   'MODE',   'CODE');   Correct: 2),
+    (Prompt: 'GDWD';   Hint: 'CAESAR -3'; Answers: ('DATA',   'DATE',   'DADA');   Correct: 0),
+    (Prompt: 'VHFUHW'; Hint: 'CAESAR -3'; Answers: ('SYSTEM', 'SECRET', 'SERVER'); Correct: 1),
+    (Prompt: 'DWWDFN'; Hint: 'CAESAR -3'; Answers: ('ACCESS', 'DEFEND', 'ATTACK'); Correct: 2),
+    { XOR }
+    (Prompt: '0101 XOR 0011'; Hint: 'BITWISE XOR'; Answers: ('0110', '0100', '0010'); Correct: 0),
+    (Prompt: '1010 XOR 1111'; Hint: 'BITWISE XOR'; Answers: ('1111', '0101', '1010'); Correct: 1),
+    (Prompt: '1100 XOR 1010'; Hint: 'BITWISE XOR'; Answers: ('1110', '0010', '0110'); Correct: 2),
+    (Prompt: '1111 XOR 0101'; Hint: 'BITWISE XOR'; Answers: ('1010', '1110', '0101'); Correct: 0),
+    (Prompt: '1001 XOR 0011'; Hint: 'BITWISE XOR'; Answers: ('1100', '1010', '1001'); Correct: 1),
+    (Prompt: '0110 XOR 1100'; Hint: 'BITWISE XOR'; Answers: ('1110', '0110', '1010'); Correct: 2),
+    { Hex -> decimal }
+    (Prompt: 'HEX 2A'; Hint: 'TO DECIMAL'; Answers: ('32',  '42',  '52');  Correct: 1),
+    (Prompt: 'HEX 1F'; Hint: 'TO DECIMAL'; Answers: ('21',  '15',  '31');  Correct: 2),
+    (Prompt: 'HEX 10'; Hint: 'TO DECIMAL'; Answers: ('16',  '10',  '20');  Correct: 0),
+    (Prompt: 'HEX FF'; Hint: 'TO DECIMAL'; Answers: ('256', '255', '225'); Correct: 1),
+    (Prompt: 'HEX 3C'; Hint: 'TO DECIMAL'; Answers: ('48',  '64',  '60');  Correct: 2),
+    (Prompt: 'HEX 64'; Hint: 'TO DECIMAL'; Answers: ('100', '64',  '96');  Correct: 0),
+    { Binary -> ASCII }
+    (Prompt: '01001000'; Hint: 'ASCII'; Answers: ('H', 'A', 'X'); Correct: 0),
+    (Prompt: '01000001'; Hint: 'ASCII'; Answers: ('B', 'A', 'C'); Correct: 1),
+    (Prompt: '01000010'; Hint: 'ASCII'; Answers: ('A', 'C', 'B'); Correct: 2),
+    (Prompt: '01011010'; Hint: 'ASCII'; Answers: ('Z', 'X', 'Y'); Correct: 0),
+    (Prompt: '00110001'; Hint: 'ASCII'; Answers: ('0', '1', '2'); Correct: 1),
+    (Prompt: '00110000'; Hint: 'ASCII'; Answers: ('1', '2', '0'); Correct: 2),
+    { Binary -> decimal }
+    (Prompt: 'BINARY 1010';   Hint: 'TO DECIMAL'; Answers: ('10', '8',  '12'); Correct: 0),
+    (Prompt: 'BINARY 1111';   Hint: 'TO DECIMAL'; Answers: ('14', '15', '16'); Correct: 1),
+    (Prompt: 'BINARY 10000';  Hint: 'TO DECIMAL'; Answers: ('8',  '10', '16'); Correct: 2),
+    (Prompt: 'BINARY 11001';  Hint: 'TO DECIMAL'; Answers: ('25', '24', '26'); Correct: 0),
+    (Prompt: 'BINARY 100000'; Hint: 'TO DECIMAL'; Answers: ('16', '32', '64'); Correct: 1),
+    (Prompt: 'BINARY 111111'; Hint: 'TO DECIMAL'; Answers: ('31', '64', '63'); Correct: 2)
+  );
 
 { TForm1 }
 
@@ -73,14 +127,19 @@ begin
   Speed := 3;
   Label1.Caption := 'Geschwindigkeit: 3';
 
+  ResetRound;
+end;
+
+procedure TForm1.FormClose(Sender: TObject; var CloseAction: TCloseAction);
+begin
+  CloseAction := caHide;
   ShowMainMenu;
 end;
 
-// Spiel zurücksetzen und Hauptmenü anzeigen
-procedure TForm1.ShowMainMenu;
+procedure TForm1.ResetRound;
 begin
-  Timer1.enabled := False;
-  timer2.enabled:=false;
+  Timer1.Enabled := False;
+  Timer2.Enabled := False;
 
   Spur := 2;
   PlaceInLane(Shape4, Spur);
@@ -96,9 +155,13 @@ begin
   Label3.Caption :='INFORMATIK RUNNER';
 
   Button1.Visible := True;
+end;
 
-  Form1.Hide;
+procedure TForm1.ShowMainMenu;
+begin
+  ResetRound;
   Form2.Show;
+  Hide;
 end;
 
 // Neues Spiel starten
@@ -106,22 +169,15 @@ procedure TForm1.Button1Click(Sender: TObject);
 begin
   Coins := 0;
 
-  // Erste Münze am oberen Rand der Straße platzieren
-  Shape5.Top := Shape1.Top;
-  PlaceInLane(Shape5, 2);
-  Shape5.Visible := True;
+  // Noch nicht platzierte Objekte liegen ausserhalb des Spawn-Bereichs.
+  Shape5.Top := Shape1.Top + Shape1.Height;
+  Shape6.Top := Shape5.Top;
+  Shape7.Top := Shape5.Top;
+  Shape8.Top := Shape5.Top;
 
-  // Zweite Münze oberhalb der Straße platzieren
-  Shape6.Top := Shape1.Top - Shape1.Height div 2;
-  PlaceInLane(Shape6, 1);
-  Shape6.Visible := False;
-
-  // Ersten Stein auf einer zufälligen Spur platzieren
-  Shape7.Top := Shape1.Top;
-  PlaceInLane(Shape7, Random(3) + 1);
-  Shape7.Visible := True;
-
-  // Zweiten Stein mit Abstand zum ersten Stein platzieren
+  SpawnObject(Shape5, Shape1.Top, 2);
+  SpawnObject(Shape6, Shape1.Top - Shape1.Height div 2, 1);
+  SpawnObject(Shape7, Shape1.Top, Random(3) + 1);
   ResetRock(Shape8, Shape7);
 
   Button1.Visible := False;
@@ -153,41 +209,62 @@ end;
 
 // Ein Objekt mittig auf der ausgewählten Spur platzieren
 procedure TForm1.PlaceInLane(AShape: TShape; ALane: Integer);
-var
-  Lane: TShape;
 begin
   case ALane of
-    1: Lane := Shape1;
-    2: Lane := Shape2;
-  else
-    Lane := Shape3;
+    1: AShape.Left := 288;
+    2: AShape.Left := 400;
+    3: AShape.Left := 512;
   end;
-
-  AShape.Left := Lane.Left + (Lane.Width - AShape.Width) div 2;
 end;
 
-// Einen Stein zurücksetzen und den Abstand zum anderen Stein einhalten
+// Neue Objekte mit Abstand zu allen Objekten auf derselben Spur platzieren.
+procedure TForm1.SpawnObject(AShape: TShape; ATop, ALane: Integer);
+var
+  Obstacles: array[0..3] of TShape;
+  Other: TShape;
+  Gap, SpawnTop: Integer;
+begin
+  Obstacles[0] := Shape5;
+  Obstacles[1] := Shape6;
+  Obstacles[2] := Shape7;
+  Obstacles[3] := Shape8;
+  Gap := Shape1.Width div 8;
+  PlaceInLane(AShape, ALane);
+  repeat
+    SpawnTop := ATop;
+    for Other in Obstacles do
+      if (Other <> AShape) and
+        (AShape.Left < Other.Left + Other.Width) and
+        (AShape.Left + AShape.Width > Other.Left) and
+        (ATop < Other.Top + Other.Height + Gap) and
+        (ATop + AShape.Height + Gap > Other.Top) then
+        ATop := Other.Top - AShape.Height - Gap;
+  until ATop = SpawnTop;
+
+  AShape.Top := ATop;
+  AShape.Visible := ATop >= Shape1.Top;
+end;
+
 procedure TForm1.ResetRock(ARock, AOtherRock: TShape);
+var
+  SpawnTop: Integer;
 begin
-  ARock.Top := Shape1.Top;
-
-  if ARock.Top > AOtherRock.Top - Shape1.Height div 2 then
-    ARock.Top := AOtherRock.Top - Shape1.Height div 2;
-
-  PlaceInLane(ARock, Random(3) + 1);
-
-  ARock.Visible := ARock.Top >= Shape1.Top;
+  SpawnTop := AOtherRock.Top - Shape1.Height div 2;
+  if SpawnTop > Shape1.Top then
+    SpawnTop := Shape1.Top;
+  SpawnObject(ARock, SpawnTop, Random(3) + 1);
 end;
 
-// Einen Stein nach unten bewegen und bei Bedarf zurücksetzen
-procedure TForm1.MoveRock(ARock, AOtherRock: TShape);
+procedure TForm1.UpdateCoin(ACoin: TShape);
 begin
-  ARock.Top := ARock.Top + Speed;
-
-  if ARock.Top + ARock.Height > Shape1.Top + Shape1.Height then
-    ResetRock(ARock, AOtherRock);
-
-  ARock.Visible := ARock.Top >= Shape1.Top;
+  if HitsPlayer(ACoin) then
+  begin
+    Inc(Coins);
+    Label2.Caption := 'Münzen: ' + IntToStr(Coins);
+    SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
+  end
+  else if ACoin.Top + ACoin.Height > Shape1.Top + Shape1.Height then
+    SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
 end;
 
 // Prüfen, ob ein sichtbares Objekt den Spieler berührt
@@ -202,6 +279,44 @@ begin
 end;
 
 // Spiel anhalten und die Auswahl zum Weiterspielen anzeigen
+function TForm1.PassContinueQuiz: Boolean;
+const
+  QuestionCount = 3;
+  AnswerResults: array[0..2] of TModalResult = (mrYes, mrNo, mrIgnore);
+var
+  Asked: set of 0..29;
+  Index, Number, CorrectAnswers: Integer;
+  Question: TQuestion;
+  Answer: TModalResult;
+begin
+  Asked := [];
+  CorrectAnswers := 0;
+  for Number := 1 to QuestionCount do
+  begin
+    repeat
+      Index := Random(Length(Questions));
+    until not (Index in Asked);
+    Include(Asked, Index);
+
+    Question := Questions[Index];
+    Answer := QuestionDlg(Format('Frage %d von %d', [Number, QuestionCount]),
+      Question.Prompt + LineEnding + 'Hinweis: ' + Question.Hint, mtConfirmation,
+      [AnswerResults[0], Question.Answers[0],
+       AnswerResults[1], Question.Answers[1],
+       AnswerResults[2], Question.Answers[2]], 0);
+    if Answer = AnswerResults[Question.Correct] then
+      Inc(CorrectAnswers)
+    else if (Answer <> AnswerResults[0]) and (Answer <> AnswerResults[1]) and
+      (Answer <> AnswerResults[2]) then
+      Exit(False);
+  end;
+
+  Result := CorrectAnswers = QuestionCount;
+  if not Result then
+    ShowMessage(Format('%d von %d richtig. Zum Weiterspielen brauchst du alle drei.',
+      [CorrectAnswers, QuestionCount]));
+end;
+
 procedure TForm1.ShowGameOver(ARock, AOtherRock: TShape);
 const
   ScoreText: String = 'Du hast verloren. Gesammelte Münzen: %d';
@@ -210,9 +325,9 @@ const
 begin
   Timer1.Enabled := False;
 
-  if QuestionDlg('Spiel vorbei', Format(ScoreText, [Coins]),
+  if (QuestionDlg('Spiel vorbei', Format(ScoreText, [Coins]),
     mtWarning, [mrRetry, ContinueText, 'IsDefault',
-      mrCancel, MenuText, 'IsCancel'], 0) = mrRetry then
+      mrCancel, MenuText, 'IsCancel'], 0) = mrRetry) and PassContinueQuiz then
   begin
     ResetRock(ARock, AOtherRock);
     SetFocus;
@@ -225,9 +340,19 @@ end;
 // Bewegung der Steine und Münzen sowie Kollisionsprüfung
 procedure TForm1.Timer1Timer(Sender: TObject);
 begin
-  // Beide Steine nach unten bewegen
-  MoveRock(Shape7, Shape8);
-  MoveRock(Shape8, Shape7);
+  Shape5.Top := Shape5.Top + Speed;
+  Shape6.Top := Shape6.Top + Speed;
+  Shape7.Top := Shape7.Top + Speed;
+  Shape8.Top := Shape8.Top + Speed;
+
+  if Shape7.Top + Shape7.Height > Shape1.Top + Shape1.Height then
+    ResetRock(Shape7, Shape8);
+  if Shape8.Top + Shape8.Height > Shape1.Top + Shape1.Height then
+    ResetRock(Shape8, Shape7);
+  Shape7.Visible := Shape7.Top >= Shape1.Top;
+  Shape8.Visible := Shape8.Top >= Shape1.Top;
+  Shape5.Visible := Shape5.Top >= Shape1.Top;
+  Shape6.Visible := Shape6.Top >= Shape1.Top;
 
   // Kollision mit dem ersten Stein prüfen
   if HitsPlayer(Shape7) then
@@ -243,42 +368,8 @@ begin
     Exit;
   end;
 
-  // Erste Münze nach unten bewegen
-  Shape5.Top := Shape5.Top + Speed;
-
-  // Erste Münze einsammeln und den Münzstand erhöhen
-  if HitsPlayer(Shape5) then
-  begin
-    Coins := Coins + 1;
-    Label2.Caption := 'Münzen: ' + IntToStr(Coins);
-    Shape5.Top := Shape1.Top + Shape1.Height;
-  end;
-
-  // Erste Münze auf einer zufälligen Spur zurücksetzen
-  if Shape5.Top + Shape5.Height > Shape1.Top + Shape1.Height then
-  begin
-    Shape5.Top := Shape1.Top;
-    PlaceInLane(Shape5, Random(3) + 1);
-  end;
-
-  // Zweite Münze nach unten bewegen
-  Shape6.Top := Shape6.Top + Speed;
-  Shape6.Visible := Shape6.Top >= Shape1.Top;
-
-  // Zweite Münze einsammeln und den Münzstand erhöhen
-  if HitsPlayer(Shape6) then
-  begin
-    Coins := Coins + 1;
-    Label2.Caption := 'Münzen: ' + IntToStr(Coins);
-    Shape6.Top := Shape1.Top + Shape1.Height;
-  end;
-
-  // Zweite Münze auf einer zufälligen Spur zurücksetzen
-  if Shape6.Top + Shape6.Height > Shape1.Top + Shape1.Height then
-  begin
-    Shape6.Top := Shape1.Top;
-    PlaceInLane(Shape6, Random(3) + 1);
-  end;
+  UpdateCoin(Shape5);
+  UpdateCoin(Shape6);
 end;
 
 end.

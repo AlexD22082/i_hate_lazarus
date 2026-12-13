@@ -30,6 +30,7 @@ type
     Timer1: TTimer;
     Timer2: TTimer;
     procedure Button1Click(Sender: TObject);
+    procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Timer1Timer(Sender: TObject);
@@ -37,10 +38,12 @@ type
     Spur: Integer;
     Coins: Integer;
     Speed: Integer;
+    procedure ResetRound;
     procedure ShowMainMenu;
     procedure PlaceInLane(AShape: TShape; ALane: Integer);
     procedure ResetRock(ARock, AOtherRock: TShape);
-    procedure MoveRock(ARock, AOtherRock: TShape);
+    procedure SpawnObject(AShape: TShape; ATop, ALane: Integer);
+    procedure UpdateCoin(ACoin: TShape);
     function HitsPlayer(AShape: TShape): Boolean;
     procedure ShowGameOver(ARock, AOtherRock: TShape);
 
@@ -73,13 +76,19 @@ begin
   Speed := 3;
   Label1.Caption := 'Geschwindigkeit: 3';
 
+  ResetRound;
+end;
+
+procedure TForm1.FormClose(Sender: TObject; var CloseAction: TCloseAction);
+begin
+  CloseAction := caHide;
   ShowMainMenu;
 end;
 
-// Spiel zurücksetzen und Hauptmenü anzeigen
-procedure TForm1.ShowMainMenu;
+procedure TForm1.ResetRound;
 begin
-  Timer1.enabled := False;
+  Timer1.Enabled := False;
+  Timer2.Enabled := False;
 
   Spur := 2;
   PlaceInLane(Shape4, Spur);
@@ -95,12 +104,13 @@ begin
   Label3.Caption :='INFORMATIK RUNNER';
 
   Button1.Visible := True;
+end;
 
-  Form1.Hide;
+procedure TForm1.ShowMainMenu;
+begin
+  ResetRound;
   Form2.Show;
-
-  timer1.enabled := false;
-  timer2.enabled:=false;
+  Hide;
 end;
 
 // Neues Spiel starten
@@ -108,22 +118,15 @@ procedure TForm1.Button1Click(Sender: TObject);
 begin
   Coins := 0;
 
-  // Erste Münze am oberen Rand der Straße platzieren
-  Shape5.Top := Shape1.Top;
-  PlaceInLane(Shape5, 2);
-  Shape5.Visible := True;
+  // Noch nicht platzierte Objekte liegen ausserhalb des Spawn-Bereichs.
+  Shape5.Top := Shape1.Top + Shape1.Height;
+  Shape6.Top := Shape5.Top;
+  Shape7.Top := Shape5.Top;
+  Shape8.Top := Shape5.Top;
 
-  // Zweite Münze oberhalb der Straße platzieren
-  Shape6.Top := Shape1.Top - Shape1.Height div 2;
-  PlaceInLane(Shape6, 1);
-  Shape6.Visible := False;
-
-  // Ersten Stein auf einer zufälligen Spur platzieren
-  Shape7.Top := Shape1.Top;
-  PlaceInLane(Shape7, Random(3) + 1);
-  Shape7.Visible := True;
-
-  // Zweiten Stein mit Abstand zum ersten Stein platzieren
+  SpawnObject(Shape5, Shape1.Top, 2);
+  SpawnObject(Shape6, Shape1.Top - Shape1.Height div 2, 1);
+  SpawnObject(Shape7, Shape1.Top, Random(3) + 1);
   ResetRock(Shape8, Shape7);
 
   Button1.Visible := False;
@@ -155,41 +158,62 @@ end;
 
 // Ein Objekt mittig auf der ausgewählten Spur platzieren
 procedure TForm1.PlaceInLane(AShape: TShape; ALane: Integer);
-var
-  Lane: TShape;
 begin
   case ALane of
-    1: Lane := Shape1;
-    2: Lane := Shape2;
-  else
-    Lane := Shape3;
+    1: AShape.Left := 288;
+    2: AShape.Left := 400;
+    3: AShape.Left := 512;
   end;
-
-  AShape.Left := Lane.Left + (Lane.Width - AShape.Width) div 2;
 end;
 
-// Einen Stein zurücksetzen und den Abstand zum anderen Stein einhalten
+// Neue Objekte mit Abstand zu allen Objekten auf derselben Spur platzieren.
+procedure TForm1.SpawnObject(AShape: TShape; ATop, ALane: Integer);
+var
+  Obstacles: array[0..3] of TShape;
+  Other: TShape;
+  Gap, SpawnTop: Integer;
+begin
+  Obstacles[0] := Shape5;
+  Obstacles[1] := Shape6;
+  Obstacles[2] := Shape7;
+  Obstacles[3] := Shape8;
+  Gap := Shape1.Width div 8;
+  PlaceInLane(AShape, ALane);
+  repeat
+    SpawnTop := ATop;
+    for Other in Obstacles do
+      if (Other <> AShape) and
+        (AShape.Left < Other.Left + Other.Width) and
+        (AShape.Left + AShape.Width > Other.Left) and
+        (ATop < Other.Top + Other.Height + Gap) and
+        (ATop + AShape.Height + Gap > Other.Top) then
+        ATop := Other.Top - AShape.Height - Gap;
+  until ATop = SpawnTop;
+
+  AShape.Top := ATop;
+  AShape.Visible := ATop >= Shape1.Top;
+end;
+
 procedure TForm1.ResetRock(ARock, AOtherRock: TShape);
+var
+  SpawnTop: Integer;
 begin
-  ARock.Top := Shape1.Top;
-
-  if ARock.Top > AOtherRock.Top - Shape1.Height div 2 then
-    ARock.Top := AOtherRock.Top - Shape1.Height div 2;
-
-  PlaceInLane(ARock, Random(3) + 1);
-
-  ARock.Visible := ARock.Top >= Shape1.Top;
+  SpawnTop := AOtherRock.Top - Shape1.Height div 2;
+  if SpawnTop > Shape1.Top then
+    SpawnTop := Shape1.Top;
+  SpawnObject(ARock, SpawnTop, Random(3) + 1);
 end;
 
-// Einen Stein nach unten bewegen und bei Bedarf zurücksetzen
-procedure TForm1.MoveRock(ARock, AOtherRock: TShape);
+procedure TForm1.UpdateCoin(ACoin: TShape);
 begin
-  ARock.Top := ARock.Top + Speed;
-
-  if ARock.Top + ARock.Height > Shape1.Top + Shape1.Height then
-    ResetRock(ARock, AOtherRock);
-
-  ARock.Visible := ARock.Top >= Shape1.Top;
+  if HitsPlayer(ACoin) then
+  begin
+    Inc(Coins);
+    Label2.Caption := 'Münzen: ' + IntToStr(Coins);
+    SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
+  end
+  else if ACoin.Top + ACoin.Height > Shape1.Top + Shape1.Height then
+    SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
 end;
 
 // Prüfen, ob ein sichtbares Objekt den Spieler berührt
@@ -227,9 +251,19 @@ end;
 // Bewegung der Steine und Münzen sowie Kollisionsprüfung
 procedure TForm1.Timer1Timer(Sender: TObject);
 begin
-  // Beide Steine nach unten bewegen
-  MoveRock(Shape7, Shape8);
-  MoveRock(Shape8, Shape7);
+  Shape5.Top := Shape5.Top + Speed;
+  Shape6.Top := Shape6.Top + Speed;
+  Shape7.Top := Shape7.Top + Speed;
+  Shape8.Top := Shape8.Top + Speed;
+
+  if Shape7.Top + Shape7.Height > Shape1.Top + Shape1.Height then
+    ResetRock(Shape7, Shape8);
+  if Shape8.Top + Shape8.Height > Shape1.Top + Shape1.Height then
+    ResetRock(Shape8, Shape7);
+  Shape7.Visible := Shape7.Top >= Shape1.Top;
+  Shape8.Visible := Shape8.Top >= Shape1.Top;
+  Shape5.Visible := Shape5.Top >= Shape1.Top;
+  Shape6.Visible := Shape6.Top >= Shape1.Top;
 
   // Kollision mit dem ersten Stein prüfen
   if HitsPlayer(Shape7) then
@@ -245,42 +279,8 @@ begin
     Exit;
   end;
 
-  // Erste Münze nach unten bewegen
-  Shape5.Top := Shape5.Top + Speed;
-
-  // Erste Münze einsammeln und den Münzstand erhöhen
-  if HitsPlayer(Shape5) then
-  begin
-    Coins := Coins + 1;
-    Label2.Caption := 'Münzen: ' + IntToStr(Coins);
-    Shape5.Top := Shape1.Top + Shape1.Height;
-  end;
-
-  // Erste Münze auf einer zufälligen Spur zurücksetzen
-  if Shape5.Top + Shape5.Height > Shape1.Top + Shape1.Height then
-  begin
-    Shape5.Top := Shape1.Top;
-    PlaceInLane(Shape5, Random(3) + 1);
-  end;
-
-  // Zweite Münze nach unten bewegen
-  Shape6.Top := Shape6.Top + Speed;
-  Shape6.Visible := Shape6.Top >= Shape1.Top;
-
-  // Zweite Münze einsammeln und den Münzstand erhöhen
-  if HitsPlayer(Shape6) then
-  begin
-    Coins := Coins + 1;
-    Label2.Caption := 'Münzen: ' + IntToStr(Coins);
-    Shape6.Top := Shape1.Top + Shape1.Height;
-  end;
-
-  // Zweite Münze auf einer zufälligen Spur zurücksetzen
-  if Shape6.Top + Shape6.Height > Shape1.Top + Shape1.Height then
-  begin
-    Shape6.Top := Shape1.Top;
-    PlaceInLane(Shape6, Random(3) + 1);
-  end;
+  UpdateCoin(Shape5);
+  UpdateCoin(Shape6);
 end;
 
 end.
