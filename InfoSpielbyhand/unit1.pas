@@ -219,7 +219,6 @@ begin
     Shape5.Top := Shape1.Top + Shape1.Height;
   end;
 
-  // долетіла до низу → нагору на випадкову смугу
   if Shape5.Top + Shape5.Height > Shape1.Top + Shape1.Height then
   begin
     Shape5.Top := Shape1.Top;
