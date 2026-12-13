@@ -1,0 +1,149 @@
+object Form2: TForm2
+  Left = 475
+  Height = 672
+  Top = 296
+  Width = 898
+  Caption = 'Form2'
+  ClientHeight = 0
+  ClientWidth = 0
+  Color = clBackground
+  DesignTimePPI = 120
+  LCLVersion = '4.8.0.0'
+  OnCreate = FormCreate
+  object Label1: TLabel
+    Left = 280
+    Height = 32
+    Top = 24
+    Width = 322
+    Caption = 'INFORMATIK RUNNER'
+    Font.CharSet = RUSSIAN_CHARSET
+    Font.Color = clAqua
+    Font.Height = -30
+    Font.Name = 'System'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    Font.Style = [fsBold, fsItalic]
+    ParentFont = False
+  end
+  object Panel1: TPanel
+    Left = 272
+    Height = 432
+    Top = 80
+    Width = 331
+    BevelColor = clMenuHighlight
+    ClientHeight = 432
+    ClientWidth = 331
+    Color = clActiveCaption
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object Panel5: TPanel
+      Left = 32
+      Height = 63
+      Top = 184
+      Width = 264
+      Caption = 'Einstellungen'
+      Color = clMoneyGreen
+      Font.CharSet = RUSSIAN_CHARSET
+      Font.Height = -17
+      Font.Name = 'Trebuchet MS'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentColor = False
+      ParentFont = False
+      TabOrder = 0
+      OnClick = Panel5Click
+    end
+    object Panel6: TPanel
+      Left = 32
+      Height = 63
+      Top = 256
+      Width = 264
+      Caption = 'Credits'
+      Color = clMoneyGreen
+      Font.CharSet = RUSSIAN_CHARSET
+      Font.Height = -17
+      Font.Name = 'Trebuchet MS'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentColor = False
+      ParentFont = False
+      TabOrder = 1
+      OnClick = Panel6Click
+    end
+    object Panel7: TPanel
+      Left = 32
+      Height = 63
+      Top = 328
+      Width = 264
+      Caption = 'Spiel verlassen'
+      Color = clMoneyGreen
+      Font.CharSet = RUSSIAN_CHARSET
+      Font.Height = -17
+      Font.Name = 'Trebuchet MS'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentColor = False
+      ParentFont = False
+      TabOrder = 2
+      OnClick = Panel7Click
+    end
+  end
+  object Panel2: TPanel
+    Left = 304
+    Height = 62
+    Top = 120
+    Width = 264
+    Caption = 'Panel2'
+    ClientHeight = 62
+    ClientWidth = 264
+    Color = clMoneyGreen
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object Panel3: TPanel
+      Left = 0
+      Height = 62
+      Top = 0
+      Width = 264
+      Caption = 'START'
+      Color = clMoneyGreen
+      Font.CharSet = RUSSIAN_CHARSET
+      Font.Height = -17
+      Font.Name = 'Trebuchet MS'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentColor = False
+      ParentFont = False
+      TabOrder = 0
+      OnClick = Panel3Click
+    end
+  end
+  object Panel4: TPanel
+    Left = 304
+    Height = 64
+    Top = 192
+    Width = 264
+    Caption = 'Shop'
+    Color = clMoneyGreen
+    Font.CharSet = RUSSIAN_CHARSET
+    Font.Height = -17
+    Font.Name = 'Trebuchet MS'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    Font.Style = [fsBold]
+    ParentBackground = False
+    ParentColor = False
+    ParentFont = False
+    TabOrder = 2
+    OnClick = Panel4Click
+  end
+end

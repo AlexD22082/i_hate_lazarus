@@ -1,0 +1,9 @@
+object Form3: TForm3
+  Left = 321
+  Height = 240
+  Top = 172
+  Width = 320
+  Caption = 'Form3'
+  DesignTimePPI = 120
+  LCLVersion = '4.8.0.0'
+end
