@@ -64,7 +64,7 @@ end;
 
 procedure TForm2.Panel6Click(Sender: TObject);
 begin
-    showmessage('Credits: Oleksii Dvorak, Jan Vinichenko, Amir Yekani')
+   ShowMessage('Credits:'#13#10'Oleksii Dvorak,'#13#10'Jan Vinichenko,'#13#10'Amir Yekani');
 end;
 
 procedure TForm2.Panel7Click(Sender: TObject);

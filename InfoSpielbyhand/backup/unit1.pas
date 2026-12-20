@@ -45,6 +45,7 @@ type
     procedure SpawnObject(AShape: TShape; ATop, ALane: Integer);
     procedure UpdateCoin(ACoin: TShape);
     function HitsPlayer(AShape: TShape): Boolean;
+    function PassContinueQuiz: Boolean;
     procedure ShowGameOver(ARock, AOtherRock: TShape);
 
   public
@@ -59,6 +60,56 @@ implementation
 uses Unit2;
 
 {$R *.lfm}
+
+{ ===========================================================================
+  QUIZ: FRAGENBANK - HIER DIE FRAGEN UND ANTWORTEN BEARBEITEN
+  Correct: 0 = erste, 1 = zweite, 2 = dritte Antwort.
+  =========================================================================== }
+type
+  TQuestion = record
+    Prompt, Hint: string;
+    Answers: array[0..2] of string;
+    Correct: 0..2;
+  end;
+
+const
+  Questions: array[0..29] of TQuestion = (
+    { Caesar -3 }
+    (Prompt: 'KHOOR';  Hint: 'CAESAR -3'; Answers: ('HELLO',  'KELLO',  'IFMMP');  Correct: 0),
+    (Prompt: 'ZRUOG';  Hint: 'CAESAR -3'; Answers: ('ZORLD',  'WORLD',  'VORLD');  Correct: 1),
+    (Prompt: 'FRGH';   Hint: 'CAESAR -3'; Answers: ('CORE',   'MODE',   'CODE');   Correct: 2),
+    (Prompt: 'GDWD';   Hint: 'CAESAR -3'; Answers: ('DATA',   'DATE',   'DADA');   Correct: 0),
+    (Prompt: 'VHFUHW'; Hint: 'CAESAR -3'; Answers: ('SYSTEM', 'SECRET', 'SERVER'); Correct: 1),
+    (Prompt: 'DWWDFN'; Hint: 'CAESAR -3'; Answers: ('ACCESS', 'DEFEND', 'ATTACK'); Correct: 2),
+    { XOR }
+    (Prompt: '0101 XOR 0011'; Hint: 'BITWISE XOR'; Answers: ('0110', '0100', '0010'); Correct: 0),
+    (Prompt: '1010 XOR 1111'; Hint: 'BITWISE XOR'; Answers: ('1111', '0101', '1010'); Correct: 1),
+    (Prompt: '1100 XOR 1010'; Hint: 'BITWISE XOR'; Answers: ('1110', '0010', '0110'); Correct: 2),
+    (Prompt: '1111 XOR 0101'; Hint: 'BITWISE XOR'; Answers: ('1010', '1110', '0101'); Correct: 0),
+    (Prompt: '1001 XOR 0011'; Hint: 'BITWISE XOR'; Answers: ('1100', '1010', '1001'); Correct: 1),
+    (Prompt: '0110 XOR 1100'; Hint: 'BITWISE XOR'; Answers: ('1110', '0110', '1010'); Correct: 2),
+    { Hex -> decimal }
+    (Prompt: 'HEX 2A'; Hint: 'TO DECIMAL'; Answers: ('32',  '42',  '52');  Correct: 1),
+    (Prompt: 'HEX 1F'; Hint: 'TO DECIMAL'; Answers: ('21',  '15',  '31');  Correct: 2),
+    (Prompt: 'HEX 10'; Hint: 'TO DECIMAL'; Answers: ('16',  '10',  '20');  Correct: 0),
+    (Prompt: 'HEX FF'; Hint: 'TO DECIMAL'; Answers: ('256', '255', '225'); Correct: 1),
+    (Prompt: 'HEX 3C'; Hint: 'TO DECIMAL'; Answers: ('48',  '64',  '60');  Correct: 2),
+    (Prompt: 'HEX 64'; Hint: 'TO DECIMAL'; Answers: ('100', '64',  '96');  Correct: 0),
+    { Binary -> ASCII }
+    (Prompt: '01001000'; Hint: 'ASCII'; Answers: ('H', 'A', 'X'); Correct: 0),
+    (Prompt: '01000001'; Hint: 'ASCII'; Answers: ('B', 'A', 'C'); Correct: 1),
+    (Prompt: '01000010'; Hint: 'ASCII'; Answers: ('A', 'C', 'B'); Correct: 2),
+    (Prompt: '01011010'; Hint: 'ASCII'; Answers: ('Z', 'X', 'Y'); Correct: 0),
+    (Prompt: '00110001'; Hint: 'ASCII'; Answers: ('0', '1', '2'); Correct: 1),
+    (Prompt: '00110000'; Hint: 'ASCII'; Answers: ('1', '2', '0'); Correct: 2),
+    { Binary -> decimal }
+    (Prompt: 'BINARY 1010';   Hint: 'TO DECIMAL'; Answers: ('10', '8',  '12'); Correct: 0),
+    (Prompt: 'BINARY 1111';   Hint: 'TO DECIMAL'; Answers: ('14', '15', '16'); Correct: 1),
+    (Prompt: 'BINARY 10000';  Hint: 'TO DECIMAL'; Answers: ('8',  '10', '16'); Correct: 2),
+    (Prompt: 'BINARY 11001';  Hint: 'TO DECIMAL'; Answers: ('25', '24', '26'); Correct: 0),
+    (Prompt: 'BINARY 100000'; Hint: 'TO DECIMAL'; Answers: ('16', '32', '64'); Correct: 1),
+    (Prompt: 'BINARY 111111'; Hint: 'TO DECIMAL'; Answers: ('31', '64', '63'); Correct: 2)
+  );
 
 { TForm1 }
 
@@ -166,29 +217,39 @@ begin
   end;
 end;
 
-// Neue Objekte mit Abstand zu allen Objekten auf derselben Spur platzieren.
 procedure TForm1.SpawnObject(AShape: TShape; ATop, ALane: Integer);
+const
+  Gap = 13;
 var
-  Obstacles: array[0..3] of TShape;
+  Objects: array[0..3] of TShape;
   Other: TShape;
-  Gap, SpawnTop: Integer;
+  PreviousTop: Integer;
+  SpawnArea, Overlap: TRect;
 begin
-  Obstacles[0] := Shape5;
-  Obstacles[1] := Shape6;
-  Obstacles[2] := Shape7;
-  Obstacles[3] := Shape8;
-  Gap := Shape1.Width div 8;
+  Objects[0] := Shape5;
+  Objects[1] := Shape6;
+  Objects[2] := Shape7;
+  Objects[3] := Shape8;
+
   PlaceInLane(AShape, ALane);
+
   repeat
-    SpawnTop := ATop;
-    for Other in Obstacles do
-      if (Other <> AShape) and
-        (AShape.Left < Other.Left + Other.Width) and
-        (AShape.Left + AShape.Width > Other.Left) and
-        (ATop < Other.Top + Other.Height + Gap) and
-        (ATop + AShape.Height + Gap > Other.Top) then
+    PreviousTop := ATop;
+
+    SpawnArea := Rect(AShape.Left, ATop - Gap,
+      AShape.Left + AShape.Width, ATop + AShape.Height + Gap);
+
+    for Other in Objects do
+    begin
+      if Other = AShape then Continue;
+
+      if IntersectRect(Overlap, SpawnArea, Other.BoundsRect) then
+      begin
         ATop := Other.Top - AShape.Height - Gap;
-  until ATop = SpawnTop;
+        Break;
+      end;
+    end;
+  until ATop = PreviousTop;
 
   AShape.Top := ATop;
   AShape.Visible := ATop >= Shape1.Top;
@@ -228,6 +289,44 @@ begin
 end;
 
 // Spiel anhalten und die Auswahl zum Weiterspielen anzeigen
+function TForm1.PassContinueQuiz: Boolean;
+const
+  QuestionCount = 3;
+  AnswerResults: array[0..2] of TModalResult = (mrYes, mrNo, mrIgnore);
+var
+  Asked: set of 0..29;
+  Index, Number, CorrectAnswers: Integer;
+  Question: TQuestion;
+  Answer: TModalResult;
+begin
+  Asked := [];
+  CorrectAnswers := 0;
+  for Number := 1 to QuestionCount do
+  begin
+    repeat
+      Index := Random(Length(Questions));
+    until not (Index in Asked);
+    Include(Asked, Index);
+
+    Question := Questions[Index];
+    Answer := QuestionDlg(Format('Frage %d von %d', [Number, QuestionCount]),
+      Question.Prompt + LineEnding + 'Hinweis: ' + Question.Hint, mtConfirmation,
+      [AnswerResults[0], Question.Answers[0],
+       AnswerResults[1], Question.Answers[1],
+       AnswerResults[2], Question.Answers[2]], 0);
+    if Answer = AnswerResults[Question.Correct] then
+      Inc(CorrectAnswers)
+    else if (Answer <> AnswerResults[0]) and (Answer <> AnswerResults[1]) and
+      (Answer <> AnswerResults[2]) then
+      Exit(False);
+  end;
+
+  Result := CorrectAnswers = QuestionCount;
+  if not Result then
+    ShowMessage(Format('%d von %d richtig. Zum Weiterspielen brauchst du alle drei.',
+      [CorrectAnswers, QuestionCount]));
+end;
+
 procedure TForm1.ShowGameOver(ARock, AOtherRock: TShape);
 const
   ScoreText: String = 'Du hast verloren. Gesammelte Münzen: %d';
@@ -236,9 +335,9 @@ const
 begin
   Timer1.Enabled := False;
 
-  if QuestionDlg('Spiel vorbei', Format(ScoreText, [Coins]),
+  if (QuestionDlg('Spiel vorbei', Format(ScoreText, [Coins]),
     mtWarning, [mrRetry, ContinueText, 'IsDefault',
-      mrCancel, MenuText, 'IsCancel'], 0) = mrRetry then
+      mrCancel, MenuText, 'IsCancel'], 0) = mrRetry) and PassContinueQuiz then
   begin
     ResetRock(ARock, AOtherRock);
     SetFocus;

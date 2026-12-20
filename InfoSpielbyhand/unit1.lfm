@@ -1,7 +1,7 @@
 object Form1: TForm1
-  Left = 978
+  Left = 578
   Height = 672
-  Top = 185
+  Top = 166
   Width = 898
   Caption = 'Form1'
   ClientHeight = 672
@@ -9,7 +9,7 @@ object Form1: TForm1
   Color = clBtnText
   DesignTimePPI = 120
   KeyPreview = True
-  LCLVersion = '4.8.0.0'
+  LCLVersion = '4.2.0.0'
   OnClose = FormClose
   OnCreate = FormCreate
   OnKeyDown = FormKeyDown

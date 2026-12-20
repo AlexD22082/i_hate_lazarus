@@ -57,7 +57,7 @@ var
 
 implementation
 
-uses Unit2;
+uses Unit2, Unit3;
 
 {$R *.lfm}
 
@@ -180,6 +180,10 @@ begin
   SpawnObject(Shape7, Shape1.Top, Random(3) + 1);
   ResetRock(Shape8, Shape7);
 
+  // Farbe des Autos aus dem Shop nehmen
+  // Brush.Color: https://lazarus-ccr.sourceforge.io/docs/lcl/graphics/tbrush.color.html
+  Shape4.Brush.Color := Skins[Form3.SelectedSkin].Color;
+
   Button1.Visible := False;
   Timer1.Enabled := True;
   SetFocus;
@@ -217,29 +221,39 @@ begin
   end;
 end;
 
-// Neue Objekte mit Abstand zu allen Objekten auf derselben Spur platzieren.
 procedure TForm1.SpawnObject(AShape: TShape; ATop, ALane: Integer);
+const
+  Gap = 13;
 var
-  Obstacles: array[0..3] of TShape;
+  Objects: array[0..3] of TShape;
   Other: TShape;
-  Gap, SpawnTop: Integer;
+  PreviousTop: Integer;
+  SpawnArea, Overlap: TRect;
 begin
-  Obstacles[0] := Shape5;
-  Obstacles[1] := Shape6;
-  Obstacles[2] := Shape7;
-  Obstacles[3] := Shape8;
-  Gap := Shape1.Width div 8;
+  Objects[0] := Shape5;
+  Objects[1] := Shape6;
+  Objects[2] := Shape7;
+  Objects[3] := Shape8;
+
   PlaceInLane(AShape, ALane);
+
   repeat
-    SpawnTop := ATop;
-    for Other in Obstacles do
-      if (Other <> AShape) and
-        (AShape.Left < Other.Left + Other.Width) and
-        (AShape.Left + AShape.Width > Other.Left) and
-        (ATop < Other.Top + Other.Height + Gap) and
-        (ATop + AShape.Height + Gap > Other.Top) then
+    PreviousTop := ATop;
+
+    SpawnArea := Rect(AShape.Left, ATop - Gap,
+      AShape.Left + AShape.Width, ATop + AShape.Height + Gap);
+
+    for Other in Objects do
+    begin
+      if Other = AShape then Continue;
+
+      if IntersectRect(Overlap, SpawnArea, Other.BoundsRect) then
+      begin
         ATop := Other.Top - AShape.Height - Gap;
-  until ATop = SpawnTop;
+        Break;
+      end;
+    end;
+  until ATop = PreviousTop;
 
   AShape.Top := ATop;
   AShape.Visible := ATop >= Shape1.Top;
@@ -261,6 +275,11 @@ begin
   begin
     Inc(Coins);
     Label2.Caption := 'Münzen: ' + IntToStr(Coins);
+
+    // Münze auch zum Shop-Konto dazuzählen und sofort speichern
+    // Inc: https://www.freepascal.org/daily/doc/rtl/system/inc.html
+    Inc(Form3.Coins);
+    Form3.SaveGame;
     SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
   end
   else if ACoin.Top + ACoin.Height > Shape1.Top + Shape1.Height then

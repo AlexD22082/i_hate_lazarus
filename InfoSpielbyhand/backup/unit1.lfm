@@ -9,7 +9,7 @@ object Form1: TForm1
   Color = clBtnText
   DesignTimePPI = 120
   KeyPreview = True
-  LCLVersion = '4.8.0.0'
+  LCLVersion = '4.2.0.0'
   OnClose = FormClose
   OnCreate = FormCreate
   OnKeyDown = FormKeyDown
