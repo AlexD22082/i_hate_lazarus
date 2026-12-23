@@ -36,7 +36,7 @@ var
   Form2: TForm2;
 
 implementation
-uses Unit1;
+uses Unit1, Unit3;
 {$R *.lfm}
 
 { TForm2 }
@@ -52,9 +52,12 @@ begin
 
 end;
 
+// Shop öffnen
+// Buch S. 198, 204: modale Fenster mit ShowModal
+// ShowModal: https://lazarus-ccr.sourceforge.io/docs/lcl/forms/tcustomform.showmodal.html
 procedure TForm2.Panel4Click(Sender: TObject);
 begin
-
+  Form3.ShowModal; // das Menü wartet, bis der Shop wieder zu ist
 end;
 
 procedure TForm2.Panel5Click(Sender: TObject);
@@ -64,7 +67,10 @@ end;
 
 procedure TForm2.Panel6Click(Sender: TObject);
 begin
-   ShowMessage('Credits:'#13#10'Oleksii Dvorak,'#13#10'Jan Vinichenko,'#13#10'Amir Yekani');
+  ShowMessage('Credits:' + LineEnding +
+            'Oleksii Dvorak,' + LineEnding +
+            'Jan Vinichenko,' + LineEnding +
+            'Amir Yekani');
 end;
 
 procedure TForm2.Panel7Click(Sender: TObject);

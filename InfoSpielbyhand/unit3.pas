@@ -62,6 +62,7 @@ type
     SelectedSkin: Integer;                  // Nummer des gewählten Skins
     procedure LoadGame;
     procedure SaveGame;
+    procedure ResetProgress;
   end;
 
 var
@@ -131,6 +132,14 @@ begin
     else
       WriteLn(F, 0);
   CloseFile(F);
+end;
+
+// Fortschritt löschen: Datei weg, dann LoadGame -> alles wie beim ersten Start
+// DeleteFile: https://www.freepascal.org/daily/doc/rtl/sysutils/deletefile.html
+procedure TForm3.ResetProgress;
+begin
+  DeleteFile(SaveFileName);
+  LoadGame;
 end;
 
 // Shop aufbauen: für jedes Auto eine Vorschau, einen Namen und einen Knopf.

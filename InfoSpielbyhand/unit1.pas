@@ -15,9 +15,11 @@ type
 
   TForm1 = class(TForm)
     Button1: TButton;
+    Button2: TButton;
     Label1: TLabel;
     Label2: TLabel;
     Label3: TLabel;
+    LbTest: TLabel;   // TEST: zeigt alle Werte rechts im Fenster
     Shape1: TShape;
     Shape2: TShape;
     Shape3: TShape;
@@ -26,10 +28,10 @@ type
     Shape6: TShape;
     Shape7: TShape;
     Shape8: TShape;
-    Shape9: TShape;
     Timer1: TTimer;
     Timer2: TTimer;
     procedure Button1Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -38,6 +40,7 @@ type
     Spur: Integer;
     Coins: Integer;
     Speed: Integer;
+    TestLog: TStringList;   // TEST: die letzten Schritte, der neueste oben
     procedure ResetRound;
     procedure ShowMainMenu;
     procedure PlaceInLane(AShape: TShape; ALane: Integer);
@@ -48,8 +51,14 @@ type
     function PassContinueQuiz: Boolean;
     procedure ShowGameOver(ARock, AOtherRock: TShape);
 
-  public
+    // TEST: alles für die Test-Anzeige
+    procedure TestStep(AText: string);
+    procedure ShowTest;
+    function ShapeName(AShape: TShape): string;
+    function ShapeInfo(AShape: TShape): string;
 
+  public
+    TestMode: Boolean;   // TEST: an/aus, wird in den Einstellungen umgeschaltet
   end;
 
 var
@@ -61,10 +70,9 @@ uses Unit2, Unit3;
 
 {$R *.lfm}
 
-{ ===========================================================================
-  QUIZ: FRAGENBANK - HIER DIE FRAGEN UND ANTWORTEN BEARBEITEN
-  Correct: 0 = erste, 1 = zweite, 2 = dritte Antwort.
-  =========================================================================== }
+{ "Buch S. ..." = Seite im Lehrbuch
+  Damann/Wemßen: Objektorientierte Programmierung mit Delphi, Band 1 (Klett) }
+
 type
   TQuestion = record
     Prompt, Hint: string;
@@ -111,13 +119,89 @@ const
     (Prompt: 'BINARY 111111'; Hint: 'TO DECIMAL'; Answers: ('31', '64', '63'); Correct: 2)
   );
 
+{ ===========================================================================
+  TEST-ANZEIGE
+  TestMode = True  -> rechts im Spiel sieht man alle Werte und die letzten Schritte
+  TestMode = False -> Test-Anzeige ist aus
+  Umschalten: im Hauptmenü unter Einstellungen.
+  Alle Test-Zeilen im Code sind mit "// TEST" markiert.
+  =========================================================================== }
+
+// TEST: welcher Name gehört zu welchem Shape?
+function TForm1.ShapeName(AShape: TShape): string;
+begin
+  if AShape = Shape5 then Result := 'Монетка 1'
+  else if AShape = Shape6 then Result := 'Монетка 2'
+  else if AShape = Shape7 then Result := 'Камінь 1'
+  else if AShape = Shape8 then Result := 'Камінь 2'
+  else Result := 'Гравець';
+end;
+
+// TEST: eine Zeile mit Top, Spur und sichtbar/versteckt
+function TForm1.ShapeInfo(AShape: TShape): string;
+var
+  Lane: Integer;
+begin
+  case AShape.Left of
+    288: Lane := 1;
+    400: Lane := 2;
+    512: Lane := 3;
+  else
+    Lane := 0;
+  end;
+  Result := ShapeName(AShape) + ': Top ' + IntToStr(AShape.Top) +
+    ' смуга ' + IntToStr(Lane) + ' ' + BoolToStr(AShape.Visible, 'видно', 'сховано');
+end;
+
+// TEST: alle Werte in LbTest schreiben
+procedure TForm1.ShowTest;
+var
+  Total: Integer;
+begin
+  if not TestMode then Exit;
+
+  Total := 0;
+  if Form3 <> nil then        // Form3 gibt es erst etwas später als Form1
+    Total := Form3.Coins;
+
+  LbTest.Caption :=
+    '===== ТЕСТ =====' + LineEnding +
+    'Timer1: ' + BoolToStr(Timer1.Enabled, 'УВІМК', 'ВИМК') +
+    '   Speed: ' + IntToStr(Speed) + LineEnding +
+    'Гравець: смуга ' + IntToStr(Spur) + ' Left ' + IntToStr(Shape4.Left) + LineEnding +
+    ShapeInfo(Shape5) + LineEnding +
+    ShapeInfo(Shape6) + LineEnding +
+    ShapeInfo(Shape7) + LineEnding +
+    ShapeInfo(Shape8) + LineEnding +
+    'Монетки: ' + IntToStr(Coins) + '   Всього: ' + IntToStr(Total) + LineEnding +
+    LineEnding +
+    '--- Останні кроки ---' + LineEnding +
+    TestLog.Text;
+end;
+
+// TEST: einen Schritt oben in die Liste schreiben (max. 10 Schritte)
+procedure TForm1.TestStep(AText: string);
+begin
+  if not TestMode then Exit;
+
+  TestLog.Insert(0, AText);            // neuer Schritt ganz oben
+  while TestLog.Count > 10 do
+    TestLog.Delete(TestLog.Count - 1); // ältesten Schritt löschen
+  ShowTest;
+end;
+
 { TForm1 }
 
 procedure TForm1.FormCreate(Sender: TObject);
 begin
-  Randomize;
+  TestLog := TStringList.Create;        // TEST
+  TestMode := True;                     // TEST: am Anfang an
+  LbTest.Visible := TestMode;           // TEST
+
+  Randomize;               // Buch S. 141: Zufallszahlen vorbereiten
   KeyPreview := True;
 
+  // Buch S. 45-46: Timer, Interval in Millisekunden, Enabled = an/aus
   Timer1.Interval := 20;
   Timer2.Interval := 5000;
 
@@ -127,6 +211,7 @@ begin
   Speed := 3;
   Label1.Caption := 'Geschwindigkeit: 3';
 
+  TestStep('FormCreate: таймер вимк, Speed 3');  // TEST
   ResetRound;
 end;
 
@@ -155,6 +240,8 @@ begin
   Label3.Caption :='INFORMATIK RUNNER';
 
   Button1.Visible := True;
+
+  TestStep('ResetRound: смуга 2, монетки 0');  // TEST
 end;
 
 procedure TForm1.ShowMainMenu;
@@ -167,6 +254,7 @@ end;
 // Neues Spiel starten
 procedure TForm1.Button1Click(Sender: TObject);
 begin
+  TestStep('Натиснули START');  // TEST
   Coins := 0;
 
   // Noch nicht platzierte Objekte liegen ausserhalb des Spawn-Bereichs.
@@ -187,13 +275,48 @@ begin
   Button1.Visible := False;
   Timer1.Enabled := True;
   SetFocus;
+  TestStep('Таймер увімк -> гра йде');  // TEST
+end;
+
+// Hilfe-Knopf: kurze Anleitung anzeigen, das Spiel macht solange Pause
+procedure TForm1.Button2Click(Sender: TObject);
+var
+  WasRunning: Boolean;
+begin
+  WasRunning := Timer1.Enabled; // lief das Spiel gerade?
+  Timer1.Enabled := False;      // Pause
+  TestStep('Hilfe: WasRunning = ' + BoolToStr(WasRunning, True) + ', пауза');  // TEST
+
+  ShowMessage('SO WIRD GESPIELT' + LineEnding + LineEnding +
+    'Pfeiltasten oder A / D: Spur wechseln' + LineEnding +
+    'Gelbe Münzen einsammeln' + LineEnding +
+    'Grauen Steinen ausweichen' + LineEnding + LineEnding +
+    'Verloren? Beantworte 3 Fragen richtig,' + LineEnding +
+    'dann darfst du weiterspielen.' + LineEnding + LineEnding +
+    'Mit den Münzen kaufst du im Shop (Hauptmenü) neue Autos.');
+
+  Timer1.Enabled := WasRunning; // weiterspielen, falls es vorher lief
+  TestStep('Hilfe закрито: таймер ' + BoolToStr(Timer1.Enabled, 'увімк', 'вимк'));  // TEST
+  SetFocus;                     // damit die Pfeiltasten wieder gehen
+  // Buch S. 14: Fokus (ActiveControl), SetFocus selbst steht nicht im Buch
+  // SetFocus: https://lazarus-ccr.sourceforge.io/docs/lcl/controls/twincontrol.setfocus.html
 end;
 
 // Steuerung des Spielers mit den Pfeiltasten oder A und D
+// Buch S. 168: OnKeyDown, in Key steht der Tastencode
+// Buch S. 231 (Anhang, Virtuelle Tastatur-Codes): 37 = Links, 39 = Rechts,
+//   65 = A, 68 = D
 procedure TForm1.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  OldSpur: Integer;  // TEST: Spur vor dem Tastendruck
 begin
   if not Timer1.Enabled then
+  begin
+    TestStep('Клавіша ' + IntToStr(Key) + ': ігнор, гра стоїть');  // TEST
     Exit;
+  end;
+
+  OldSpur := Spur;  // TEST
 
   if (Key = 39) or (Key = 68) then
     Spur := Spur + 1;
@@ -209,9 +332,12 @@ begin
     Spur := 1;
 
   PlaceInLane(Shape4, Spur);
+  TestStep('Клавіша ' + IntToStr(Key) + ': смуга ' + IntToStr(OldSpur) +
+    ' -> ' + IntToStr(Spur) + ', Left ' + IntToStr(Shape4.Left));  // TEST
 end;
 
 // Ein Objekt mittig auf der ausgewählten Spur platzieren
+// Buch S. 125: case-Anweisung (statt vieler if)
 procedure TForm1.PlaceInLane(AShape: TShape; ALane: Integer);
 begin
   case ALane of
@@ -237,6 +363,7 @@ begin
 
   PlaceInLane(AShape, ALane);
 
+  // Buch S. 94: repeat ... until, so lange wiederholen, bis nichts mehr überlappt
   repeat
     PreviousTop := ATop;
 
@@ -250,6 +377,8 @@ begin
       if IntersectRect(Overlap, SpawnArea, Other.BoundsRect) then
       begin
         ATop := Other.Top - AShape.Height - Gap;
+        TestStep('  ' + ShapeName(AShape) + ' наліз на ' + ShapeName(Other) +
+          ' -> Top ' + IntToStr(ATop));  // TEST
         Break;
       end;
     end;
@@ -257,6 +386,8 @@ begin
 
   AShape.Top := ATop;
   AShape.Visible := ATop >= Shape1.Top;
+  TestStep('Спавн ' + ShapeName(AShape) + ': смуга ' + IntToStr(ALane) +
+    ' Top ' + IntToStr(ATop) + BoolToStr(AShape.Visible, '', ' (сховано)'));  // TEST
 end;
 
 procedure TForm1.ResetRock(ARock, AOtherRock: TShape);
@@ -264,8 +395,13 @@ var
   SpawnTop: Integer;
 begin
   SpawnTop := AOtherRock.Top - Shape1.Height div 2;
+  TestStep('ResetRock ' + ShapeName(ARock) + ': ' + IntToStr(AOtherRock.Top) +
+    ' - 258 = ' + IntToStr(SpawnTop));  // TEST
   if SpawnTop > Shape1.Top then
+  begin
     SpawnTop := Shape1.Top;
+    TestStep('  занизько -> 80 (початок дороги)');  // TEST
+  end;
   SpawnObject(ARock, SpawnTop, Random(3) + 1);
 end;
 
@@ -273,17 +409,22 @@ procedure TForm1.UpdateCoin(ACoin: TShape);
 begin
   if HitsPlayer(ACoin) then
   begin
-    Inc(Coins);
+    Inc(Coins);            // Buch S. 140: Inc = um 1 erhöhen
+    // Buch S. 141: IntToStr = Zahl in Text umwandeln
     Label2.Caption := 'Münzen: ' + IntToStr(Coins);
 
     // Münze auch zum Shop-Konto dazuzählen und sofort speichern
     // Inc: https://www.freepascal.org/daily/doc/rtl/system/inc.html
     Inc(Form3.Coins);
     Form3.SaveGame;
+    TestStep(ShapeName(ACoin) + ' ЗІБРАНО! Всього ' + IntToStr(Form3.Coins));  // TEST
     SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
   end
   else if ACoin.Top + ACoin.Height > Shape1.Top + Shape1.Height then
+  begin
+    TestStep(ShapeName(ACoin) + ' пропущено (виїхала вниз)');  // TEST
     SpawnObject(ACoin, Shape1.Top, Random(3) + 1);
+  end;
 end;
 
 // Prüfen, ob ein sichtbares Objekt den Spieler berührt
@@ -323,6 +464,8 @@ begin
       [AnswerResults[0], Question.Answers[0],
        AnswerResults[1], Question.Answers[1],
        AnswerResults[2], Question.Answers[2]], 0);
+    TestStep('Квіз питання ' + IntToStr(Number) + ' (№ ' + IntToStr(Index) + '): ' +
+      BoolToStr(Answer = AnswerResults[Question.Correct], 'правильно', 'неправильно'));  // TEST
     if Answer = AnswerResults[Question.Correct] then
       Inc(CorrectAnswers)
     else if (Answer <> AnswerResults[0]) and (Answer <> AnswerResults[1]) and
@@ -331,6 +474,8 @@ begin
   end;
 
   Result := CorrectAnswers = QuestionCount;
+  TestStep('Квіз: ' + IntToStr(CorrectAnswers) + ' з 3 -> ' +
+    BoolToStr(Result, 'пройдено', 'не пройдено'));  // TEST
   if not Result then
     ShowMessage(Format('%d von %d richtig. Zum Weiterspielen brauchst du alle drei.',
       [CorrectAnswers, QuestionCount]));
@@ -343,6 +488,7 @@ const
   MenuText: String = 'Zum Hauptmenü';
 begin
   Timer1.Enabled := False;
+  TestStep('GAME OVER: ' + ShapeName(ARock) + ' врізався, таймер вимк');  // TEST
 
   if (QuestionDlg('Spiel vorbei', Format(ScoreText, [Coins]),
     mtWarning, [mrRetry, ContinueText, 'IsDefault',
@@ -351,12 +497,17 @@ begin
     ResetRock(ARock, AOtherRock);
     SetFocus;
     Timer1.Enabled := True;
+    TestStep('Граємо далі: таймер увімк');  // TEST
   end
   else
+  begin
+    TestStep('У головне меню');  // TEST
     ShowMainMenu;
+  end;
 end;
 
 // Bewegung der Steine und Münzen sowie Kollisionsprüfung
+// Buch S. 45-48: Animation mit Timer und Shape, bei jedem Tick Top verändern
 procedure TForm1.Timer1Timer(Sender: TObject);
 begin
   Shape5.Top := Shape5.Top + Speed;
@@ -389,6 +540,8 @@ begin
 
   UpdateCoin(Shape5);
   UpdateCoin(Shape6);
+
+  ShowTest;  // TEST: jedes Bild (50x pro Sekunde) die Werte neu anzeigen
 end;
 
 end.

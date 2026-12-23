@@ -1,7 +1,7 @@
 object Form1: TForm1
-  Left = 978
+  Left = 578
   Height = 672
-  Top = 185
+  Top = 166
   Width = 898
   Caption = 'Form1'
   ClientHeight = 672
@@ -65,6 +65,27 @@ object Form1: TForm1
     Caption = 'Start'
     TabOrder = 0
     OnClick = Button1Click
+  end
+  object LbTest: TLabel
+    Left = 616
+    Height = 17
+    Top = 140
+    Width = 32
+    Caption = 'TEST'
+    Font.Color = clWhite
+    Font.Height = -14
+    Font.Name = 'Consolas'
+    ParentColor = False
+    ParentFont = False
+  end
+  object Button2: TButton
+    Left = 128
+    Height = 31
+    Top = 256
+    Width = 94
+    Caption = 'Hilfe'
+    TabOrder = 1
+    OnClick = Button2Click
   end
   object Label1: TLabel
     Left = 8
@@ -140,13 +161,6 @@ object Form1: TForm1
     Pen.Color = clSilver
     Shape = stRoundRect
     Visible = False
-  end
-  object Shape9: TShape
-    Left = 16
-    Height = 33
-    Top = 536
-    Width = 81
-    Shape = stCircle
   end
   object Timer1: TTimer
     Interval = 20

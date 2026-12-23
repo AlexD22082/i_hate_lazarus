@@ -1,13 +1,13 @@
 object Form3: TForm3
-  Left = 321
+  Left = 921
   Height = 450
-  Top = 172
+  Top = 255
   Width = 420
   BorderStyle = bsDialog
   Caption = 'Shop'
   DesignTimePPI = 120
   Position = poScreenCenter
-  LCLVersion = '4.8.0.0'
+  LCLVersion = '4.2.0.0'
   OnCreate = FormCreate
   OnShow = FormShow
 end

@@ -59,9 +59,32 @@ begin
   Form3.ShowModal; // das Menü wartet, bis der Shop wieder zu ist
 end;
 
+// Einstellungen: Fortschritt zurücksetzen oder Testmodus an/aus
+// QuestionDlg = Fenster mit eigenen Knöpfen (wie im Spiel beim Game Over)
 procedure TForm2.Panel5Click(Sender: TObject);
+var
+  Choice: TModalResult;
 begin
+  Choice := QuestionDlg('Einstellungen', 'Was möchtest du tun?', mtInformation,
+    [mrYes, 'Fortschritt zurücksetzen',
+     mrNo, 'Testmodus an/aus',
+     mrCancel, 'Zurück', 'IsCancel'], 0);
 
+  if Choice = mrYes then
+  begin
+    // Sicherheitsfrage, damit man nicht aus Versehen alles löscht
+    if MessageDlg('Alle Münzen und Autos löschen?', mtWarning, [mbYes, mbNo], 0) = mrYes then
+    begin
+      Form3.ResetProgress;
+      ShowMessage('Fortschritt gelöscht.');
+    end;
+  end
+  else if Choice = mrNo then
+  begin
+    Form1.TestMode := not Form1.TestMode;      // an -> aus, aus -> an
+    Form1.LbTest.Visible := Form1.TestMode;
+    ShowMessage('Testmodus: ' + BoolToStr(Form1.TestMode, 'AN', 'AUS'));
+  end;
 end;
 
 procedure TForm2.Panel6Click(Sender: TObject);
