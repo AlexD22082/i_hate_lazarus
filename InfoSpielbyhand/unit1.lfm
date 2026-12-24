@@ -1,7 +1,7 @@
 object Form1: TForm1
-  Left = 435
+  Left = 1060
   Height = 672
-  Top = 233
+  Top = 136
   Width = 898
   Caption = 'Form1'
   ClientHeight = 672
@@ -170,6 +170,7 @@ object Form1: TForm1
   end
   object Timer2: TTimer
     Interval = 5000
+    OnTimer = Timer2Timer
     Left = 824
     Top = 16
   end

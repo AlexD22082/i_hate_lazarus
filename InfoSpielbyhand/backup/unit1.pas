@@ -36,6 +36,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Timer1Timer(Sender: TObject);
+    procedure Timer2Timer(Sender: TObject);
   private
     Spur: Integer;
     Coins: Integer;
@@ -58,7 +59,7 @@ type
     function ShapeInfo(AShape: TShape): string;
 
   public
-
+    TestMode: Boolean;   // TEST: an/aus, wird in den Einstellungen umgeschaltet
   end;
 
 var
@@ -123,10 +124,9 @@ const
   TEST-ANZEIGE
   TestMode = True  -> rechts im Spiel sieht man alle Werte und die letzten Schritte
   TestMode = False -> Test-Anzeige ist aus
+  Umschalten: im Hauptmenü unter Einstellungen.
   Alle Test-Zeilen im Code sind mit "// TEST" markiert.
   =========================================================================== }
-const
-  TestMode = True;
 
 // TEST: welcher Name gehört zu welchem Shape?
 function TForm1.ShapeName(AShape: TShape): string;
@@ -162,8 +162,9 @@ begin
   if not TestMode then Exit;
 
   Total := 0;
+  // Buch S. 199: Test auf Nil = gibt es das Objekt schon?
   if Form3 <> nil then        // Form3 gibt es erst etwas später als Form1
-    Total := Form3.Coins;
+    Total := Form3.Coins;     // просто не дає програмі впасти
 
   LbTest.Caption :=
     '===== ТЕСТ =====' + LineEnding +
@@ -185,7 +186,7 @@ procedure TForm1.TestStep(AText: string);
 begin
   if not TestMode then Exit;
 
-  TestLog.Insert(0, AText);            // neuer Schritt ganz oben
+    TestLog.Insert(0, AText);            // neuer Schritt ganz oben
   while TestLog.Count > 10 do
     TestLog.Delete(TestLog.Count - 1); // ältesten Schritt löschen
   ShowTest;
@@ -196,6 +197,7 @@ end;
 procedure TForm1.FormCreate(Sender: TObject);
 begin
   TestLog := TStringList.Create;        // TEST
+  TestMode := True;                     // TEST: am Anfang an
   LbTest.Visible := TestMode;           // TEST
 
   Randomize;               // Buch S. 141: Zufallszahlen vorbereiten
@@ -225,6 +227,10 @@ procedure TForm1.ResetRound;
 begin
   Timer1.Enabled := False;
   Timer2.Enabled := False;
+
+  // Geschwindigkeit wieder auf Anfang
+  Speed := 3;
+  Label1.Caption := 'Geschwindigkeit: 3';
 
   Spur := 2;
   PlaceInLane(Shape4, Spur);
@@ -274,8 +280,22 @@ begin
 
   Button1.Visible := False;
   Timer1.Enabled := True;
+  Timer2.Enabled := True;   // alle 5 Sekunden schneller
   SetFocus;
   TestStep('Таймер увімк -> гра йде');  // TEST
+end;
+
+// Alle 5 Sekunden: Geschwindigkeit +1 (höchstens 10)
+// Buch S. 45-46: Timer, S. 140: Inc
+procedure TForm1.Timer2Timer(Sender: TObject);
+begin
+  // Nur wenn das Spiel läuft (nicht bei Pause, Hilfe oder Quiz)
+  if Timer1.Enabled and (Speed < 20) then
+  begin
+    Inc(Speed);
+    Label1.Caption := 'Geschwindigkeit: ' + IntToStr(Speed);
+    TestStep('Швидше! Speed = ' + IntToStr(Speed));  // TEST
+  end;
 end;
 
 // Hilfe-Knopf: kurze Anleitung anzeigen, das Spiel macht solange Pause
@@ -312,8 +332,8 @@ var
 begin
   if not Timer1.Enabled then
   begin
-    TestStep('Клавіша ' + IntToStr(Key) + ': ігнор, гра стоїть');  // TEST
-    Exit;
+    //TestStep('Клавіша ' + IntToStr(Key) + ': ігнор, гра стоїть');  // TEST
+    //Exit;
   end;
 
   OldSpur := Spur;  // TEST
